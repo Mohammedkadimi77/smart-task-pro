@@ -1,0 +1,123 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal-card detail-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2>{{ task().title }}</h2>
+        <small class="meta-line">
+          {{ task().categoryName || 'Sans catégorie' }}
+          @if (task().dueDate) {
+            · Échéance : {{ task().dueDate | date: 'dd/MM/yyyy HH:mm' }}
+          }
+        </small>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="closed.emit()">✕</button>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    @if (task().description) {
+      <p class="task-desc">{{ task().description }}</p>
+    }
+
+    <section class="detail-section">
+      <h3>Sous-tâches ({{ task().subtasks.length }})</h3>
+      <form class="inline-form" (ngSubmit)="addSubtask()">
+        <input
+          type="text"
+          [(ngModel)]="newSubtaskTitle"
+          name="newSubtaskTitle"
+          placeholder="Ajouter une sous-tâche..."
+        />
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">Ajouter</button>
+      </form>
+
+      @if (task().subtasks.length === 0) {
+        <p class="muted">Aucune sous-tâche.</p>
+      } @else {
+        <ul class="item-list">
+          @for (sub of task().subtasks; track sub.id) {
+            <li>
+              <label class="subtask-check">
+                <input type="checkbox" [checked]="sub.completed" (change)="toggleSubtask(sub)" />
+                <span [class.completed]="sub.completed">{{ sub.title }}</span>
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="deleteSubtask(sub)">
+                🗑
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="detail-section">
+      <h3>Notes ({{ task().notes.length }})</h3>
+      <form class="note-form" (ngSubmit)="addNote()">
+        <textarea
+          rows="2"
+          [(ngModel)]="newNoteContent"
+          name="newNoteContent"
+          placeholder="Écrire une note..."
+        ></textarea>
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">
+          Ajouter la note
+        </button>
+      </form>
+
+      @if (task().notes.length === 0) {
+        <p class="muted">Aucune note pour cette tâche.</p>
+      } @else {
+        <ul class="item-list">
+          @for (note of task().notes; track note.id) {
+            <li class="note-item">
+              @if (editingNoteId() === note.id) {
+                <div class="note-edit">
+                  <textarea
+                    rows="2"
+                    [(ngModel)]="editingNoteContent"
+                    name="editingNoteContent"
+                  ></textarea>
+                  <div class="note-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      (click)="saveEditNote(note)"
+                    >
+                      Enregistrer
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="cancelEditNote()"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="note-body">
+                  <p>{{ note.content }}</p>
+                  <small>{{ note.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                </div>
+                <div class="note-actions">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="startEditNote(note)"
+                  >
+                    ✎
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="deleteNote(note)">
+                    🗑
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</div>

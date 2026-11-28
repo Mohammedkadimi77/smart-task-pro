@@ -1,0 +1,189 @@
+<div class="page-header">
+  <div>
+    <h1>Tâches</h1>
+    <p>Créez, filtrez et suivez vos tâches, sous-tâches et notes</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+    + Nouvelle tâche
+  </button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+<section class="card filters-bar">
+  <input
+    type="search"
+    [ngModel]="searchTerm()"
+    (ngModelChange)="searchTerm.set($event)"
+    placeholder="Rechercher une tâche..."
+  />
+
+  <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+    <option value="ALL">Tous les statuts</option>
+    @for (st of statuses; track st) {
+      <option [value]="st">{{ statusLabel(st) }}</option>
+    }
+  </select>
+
+  <select [ngModel]="priorityFilter()" (ngModelChange)="priorityFilter.set($event)">
+    <option value="ALL">Toutes priorités</option>
+    @for (p of priorities; track p) {
+      <option [value]="p">{{ p }}</option>
+    }
+  </select>
+
+  <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event === 'ALL' ? 'ALL' : +$event)">
+    <option value="ALL">Toutes catégories</option>
+    @for (cat of categories(); track cat.id) {
+      <option [value]="cat.id">{{ cat.name }}</option>
+    }
+  </select>
+</section>
+
+@if (loading()) {
+  <div class="card">Chargement des tâches...</div>
+} @else if (filteredTasks().length === 0) {
+  <div class="empty-state">Aucune tâche ne correspond à vos critères.</div>
+} @else {
+  <div class="task-list">
+    @for (task of filteredTasks(); track task.id) {
+      <article class="card task-card">
+        <div class="task-main">
+          <div class="task-top">
+            <h3>{{ task.title }}</h3>
+            <div class="badges">
+              <span class="badge" [class]="statusBadgeClass(task.status)">
+                {{ statusLabel(task.status) }}
+              </span>
+              <span class="badge" [class]="'badge-' + task.priority.toLowerCase()">
+                {{ task.priority }}
+              </span>
+              @if (task.categoryName) {
+                <span
+                  class="badge category-pill"
+                  [style.border-color]="task.categoryColor || '#4f46e5'"
+                >
+                  {{ task.categoryName }}
+                </span>
+              }
+            </div>
+          </div>
+
+          @if (task.description) {
+            <p class="task-desc">{{ task.description }}</p>
+          }
+
+          <div class="task-meta">
+            @if (task.dueDate) {
+              <span>Échéance : {{ task.dueDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+            }
+            <span>Sous-tâches : {{ task.subtasks.length }}</span>
+            <span>Notes : {{ task.notes.length }}</span>
+          </div>
+        </div>
+
+        <div class="task-actions">
+          <select
+            class="status-select"
+            [ngModel]="task.status"
+            (ngModelChange)="onStatusChange(task, $event)"
+          >
+            @for (st of statuses; track st) {
+              <option [value]="st">{{ statusLabel(st) }}</option>
+            }
+          </select>
+
+          <button type="button" class="btn btn-secondary btn-sm" (click)="selectedTask.set(task)">
+            Détails
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(task)">
+            Modifier
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task)">
+            Supprimer
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingTaskId() ? 'Modifier la tâche' : 'Nouvelle tâche' }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="closeModal()">✕</button>
+      </div>
+
+      <form [formGroup]="taskForm" (ngSubmit)="saveTask()">
+        <div class="form-group">
+          <label for="title">Titre *</label>
+          <input id="title" type="text" formControlName="title" placeholder="Ex: Préparer la démo" />
+          @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
+            <span class="field-error">Le titre est requis.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" rows="3" formControlName="description"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="status">Statut</label>
+            <select id="status" formControlName="status">
+              @for (st of statuses; track st) {
+                <option [value]="st">{{ statusLabel(st) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="priority">Priorité</label>
+            <select id="priority" formControlName="priority">
+              @for (p of priorities; track p) {
+                <option [value]="p">{{ p }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="categoryId">Catégorie</label>
+            <select id="categoryId" formControlName="categoryId">
+              <option [ngValue]="null">Aucune</option>
+              @for (cat of categories(); track cat.id) {
+                <option [ngValue]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dueDate">Date d'échéance</label>
+            <input id="dueDate" type="datetime-local" formControlName="dueDate" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (selectedTask(); as current) {
+  <app-task-detail-panel
+    [task]="current"
+    (closed)="selectedTask.set(null)"
+    (changed)="refreshSingleTask($event)"
+  />
+}

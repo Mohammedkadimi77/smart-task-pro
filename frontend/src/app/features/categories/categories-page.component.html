@@ -1,0 +1,82 @@
+<div class="page-header">
+  <div>
+    <h1>Catégories</h1>
+    <p>Organisez vos tâches par projet, domaine ou contexte</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+    + Nouvelle catégorie
+  </button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <div class="card">Chargement des catégories...</div>
+} @else if (categories().length === 0) {
+  <div class="empty-state">Aucune catégorie créée pour l'instant.</div>
+} @else {
+  <div class="cat-grid">
+    @for (cat of categories(); track cat.id) {
+      <article class="card cat-card">
+        <div class="cat-header">
+          <div class="cat-title">
+            <span class="color-dot" [style.background-color]="cat.color || '#4f46e5'"></span>
+            <h3>{{ cat.name }}</h3>
+          </div>
+          <span class="badge badge-todo">{{ cat.taskCount }} tâches</span>
+        </div>
+
+        <p class="cat-desc">{{ cat.description || 'Aucune description.' }}</p>
+
+        <div class="cat-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(cat)">
+            Modifier
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="deleteCategory(cat)">
+            Supprimer
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="closeModal()">✕</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="saveCategory()">
+        <div class="form-group">
+          <label for="cat-name">Nom *</label>
+          <input id="cat-name" type="text" formControlName="name" placeholder="Ex: Travail" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Le nom est requis.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="cat-color">Couleur</label>
+          <input id="cat-color" type="color" formControlName="color" class="color-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="cat-desc">Description</label>
+          <textarea id="cat-desc" rows="3" formControlName="description"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,64 @@
+<div class="layout">
+  <aside class="sidebar" [class.open]="mobileMenuOpen()">
+    <div class="brand">
+      <span class="brand-logo">✓</span>
+      <div>
+        <strong>Smart Task Pro</strong>
+        <small>Gestionnaire de tâches</small>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMobileMenu()">
+        Tableau de bord
+      </a>
+      <a routerLink="/tasks" routerLinkActive="active" (click)="closeMobileMenu()">
+        Tâches
+      </a>
+      <a routerLink="/categories" routerLinkActive="active" (click)="closeMobileMenu()">
+        Catégories
+      </a>
+      <a routerLink="/notifications" routerLinkActive="active" (click)="closeMobileMenu()">
+        <span>Notifications</span>
+        @if (notificationService.unreadCount() > 0) {
+          <span class="nav-badge">{{ notificationService.unreadCount() }}</span>
+        }
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      @if (authService.currentUser(); as user) {
+        <div class="user-card">
+          <div class="avatar">{{ user.fullName.charAt(0).toUpperCase() }}</div>
+          <div class="user-meta">
+            <strong>{{ user.fullName }}</strong>
+            <small>{{ user.email }}</small>
+          </div>
+        </div>
+      }
+      <button type="button" class="btn btn-secondary logout-btn" (click)="logout()">
+        Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  @if (mobileMenuOpen()) {
+    <div class="backdrop" (click)="closeMobileMenu()"></div>
+  }
+
+  <div class="main-area">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost menu-toggle" (click)="toggleMobileMenu()">
+        ☰ Menu
+      </button>
+      <div class="topbar-title">Smart Task Pro</div>
+      <a routerLink="/notifications" class="btn btn-secondary btn-sm">
+        Alertes ({{ notificationService.unreadCount() }})
+      </a>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

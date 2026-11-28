@@ -1,0 +1,103 @@
+<div class="page-header">
+  <div>
+    <h1>Bonjour, {{ authService.currentUser()?.fullName || 'Utilisateur' }}</h1>
+    <p>Vue d'ensemble de vos tâches, catégories et échéances</p>
+  </div>
+  <a routerLink="/tasks" class="btn btn-primary">+ Gérer les tâches</a>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <div class="card">Chargement du tableau de bord...</div>
+} @else {
+  <section class="kpi-grid">
+    <div class="card kpi-card">
+      <span class="kpi-label">Total</span>
+      <strong class="kpi-value">{{ stats().total }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <span class="kpi-label">À faire</span>
+      <strong class="kpi-value">{{ stats().todo }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <span class="kpi-label">En cours</span>
+      <strong class="kpi-value info">{{ stats().inProgress }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <span class="kpi-label">Terminées</span>
+      <strong class="kpi-value success">{{ stats().done }}</strong>
+    </div>
+    <div class="card kpi-card">
+      <span class="kpi-label">En retard</span>
+      <strong class="kpi-value danger">{{ stats().overdue }}</strong>
+    </div>
+  </section>
+
+  <section class="card progress-card">
+    <div class="progress-header">
+      <strong>Progression globale</strong>
+      <span>{{ stats().completionRate }}% complété</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="stats().completionRate"></div>
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="card">
+      <div class="section-head">
+        <h2>Tâches actives</h2>
+        <a routerLink="/tasks">Tout voir →</a>
+      </div>
+
+      @if (priorityTasks().length === 0) {
+        <div class="empty-state">Aucune tâche active pour le moment.</div>
+      } @else {
+        <ul class="task-preview-list">
+          @for (task of priorityTasks(); track task.id) {
+            <li>
+              <div class="task-info">
+                <strong>{{ task.title }}</strong>
+                <small>
+                  {{ task.categoryName || 'Sans catégorie' }}
+                  @if (task.dueDate) {
+                    · Échéance : {{ task.dueDate | date: 'dd/MM/yyyy HH:mm' }}
+                  }
+                </small>
+              </div>
+              <span class="badge" [class]="'badge-' + task.priority.toLowerCase()">
+                {{ task.priority }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Catégories ({{ categories().length }})</h2>
+        <a routerLink="/categories">Gérer →</a>
+      </div>
+
+      @if (categories().length === 0) {
+        <div class="empty-state">Aucune catégorie créée.</div>
+      } @else {
+        <ul class="category-preview-list">
+          @for (cat of categories(); track cat.id) {
+            <li>
+              <span class="cat-label">
+                <span class="dot" [style.background-color]="cat.color || '#4f46e5'"></span>
+                {{ cat.name }}
+              </span>
+              <span class="badge badge-todo">{{ cat.taskCount }} tâches</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}
