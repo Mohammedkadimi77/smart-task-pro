@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: todolist-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: medox
+      MYSQL_DATABASE: todolist_pro_db
+      MYSQL_USER: todolist_user
+      MYSQL_PASSWORD: medox
+      TZ: UTC
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pmedox"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
