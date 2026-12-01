@@ -1,9 +1,12 @@
 <div class="page-header">
   <div>
     <h1>Bonjour, {{ authService.currentUser()?.fullName || 'Utilisateur' }}</h1>
-    <p>Vue d'ensemble de vos tâches, catégories et échéances</p>
+    <p>Vue d'ensemble de vos tâches, catégories et événements à venir</p>
   </div>
-  <a routerLink="/tasks" class="btn btn-primary">+ Gérer les tâches</a>
+  <div class="header-actions">
+    <a routerLink="/events" class="btn btn-secondary">+ Nouvel événement</a>
+    <a routerLink="/tasks" class="btn btn-primary">+ Gérer les tâches</a>
+  </div>
 </div>
 
 @if (error()) {
@@ -15,7 +18,7 @@
 } @else {
   <section class="kpi-grid">
     <div class="card kpi-card">
-      <span class="kpi-label">Total</span>
+      <span class="kpi-label">Total tâches</span>
       <strong class="kpi-value">{{ stats().total }}</strong>
     </div>
     <div class="card kpi-card">
@@ -36,14 +39,37 @@
     </div>
   </section>
 
-  <section class="card progress-card">
-    <div class="progress-header">
-      <strong>Progression globale</strong>
-      <span>{{ stats().completionRate }}% complété</span>
+  <app-daily-activity />
+
+  <section class="card events-banner">
+    <div class="section-head">
+      <h2>Prochains événements & échéances</h2>
+      <a routerLink="/events">Gérer les événements →</a>
     </div>
-    <div class="progress-track">
-      <div class="progress-fill" [style.width.%]="stats().completionRate"></div>
-    </div>
+
+    @if (upcomingEvents().length === 0) {
+      <div class="empty-state">
+        Aucun événement à venir. Ajoutez par exemple vos examens dans la section Événements.
+      </div>
+    } @else {
+      <ul class="event-preview-list">
+        @for (ev of upcomingEvents(); track ev.id) {
+          @let cd = eventCountdown(ev.eventDate);
+          <li>
+            <div class="task-info">
+              <strong>{{ ev.title }}</strong>
+              <small>
+                {{ ev.eventCategoryName || 'Sans catégorie' }} ·
+                {{ ev.eventDate | date: 'dd/MM/yyyy HH:mm' }}
+              </small>
+            </div>
+            <span class="badge" [class]="'cd-badge-' + cd.urgency">
+              {{ cd.label }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
   </section>
 
   <div class="dashboard-grid">
@@ -79,7 +105,7 @@
 
     <section class="card">
       <div class="section-head">
-        <h2>Catégories ({{ categories().length }})</h2>
+        <h2>Catégories de tâches ({{ categories().length }})</h2>
         <a routerLink="/categories">Gérer →</a>
       </div>
 

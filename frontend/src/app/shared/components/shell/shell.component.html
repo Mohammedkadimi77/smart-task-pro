@@ -18,6 +18,9 @@
       <a routerLink="/categories" routerLinkActive="active" (click)="closeMobileMenu()">
         Catégories
       </a>
+      <a routerLink="/events" routerLinkActive="active" (click)="closeMobileMenu()">
+        Événements
+      </a>
       <a routerLink="/notifications" routerLinkActive="active" (click)="closeMobileMenu()">
         <span>Notifications</span>
         @if (notificationService.unreadCount() > 0) {

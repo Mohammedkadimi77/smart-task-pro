@@ -1,0 +1,146 @@
+<div class="activity-wrapper">
+  <section class="card activity-card">
+    <div class="activity-header">
+      <div>
+        <h2>{{ totalCompletedInYear() }} tâches quotidiennes réalisées en {{ selectedYear() }}</h2>
+        <p>Cliquez sur un jour pour gérer sa to-do liste et suivre le pourcentage de réussite</p>
+      </div>
+
+      <div class="legend-and-years">
+        <div class="legend">
+          <span>Moins</span>
+          @for (lvl of [0, 1, 2, 3, 4, 5]; track lvl) {
+            <span class="activity-day" [class]="'activity-level-' + lvl" [title]="'Niveau ' + lvl"></span>
+          }
+          <span>Plus</span>
+        </div>
+
+        <div class="year-tabs">
+          @for (year of availableYears; track year) {
+            <button
+              type="button"
+              class="year-btn"
+              [class.active]="selectedYear() === year"
+              (click)="selectYear(year)"
+            >
+              {{ year }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="activity-scroll">
+      <div class="activity-calendar">
+        <div
+          class="activity-months"
+          [style.grid-template-columns]="'repeat(' + calendarData().weekCount + ', 12px)'"
+        >
+          @for (m of calendarData().months; track m.colIndex) {
+            <span [style.grid-column-start]="m.colIndex + 1">{{ m.label }}</span>
+          }
+        </div>
+
+        <div class="activity-content">
+          <div class="activity-weekdays">
+            <span></span>
+            <span>Lun</span>
+            <span></span>
+            <span>Mer</span>
+            <span></span>
+            <span>Ven</span>
+            <span></span>
+          </div>
+
+          <div class="activity-grid">
+            @for (cell of calendarData().cells; track cell.isoDate) {
+              @if (cell.inRange) {
+                <button
+                  type="button"
+                  class="activity-day"
+                  [class]="'activity-level-' + cell.level"
+                  [class.selected]="cell.isoDate === selectedDate()"
+                  [title]="cell.tooltip"
+                  (click)="selectDate(cell.isoDate)"
+                ></button>
+              } @else {
+                <span class="activity-day outside"></span>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card daily-tasks-card">
+    <div class="daily-header">
+      <div>
+        <h2>To-do du {{ selectedDate() | date: 'EEEE dd MMMM yyyy' }}</h2>
+        <p>
+          {{ selectedDayStats().completed }} / {{ selectedDayStats().total }} tâches réalisées
+        </p>
+      </div>
+
+      <div class="daily-controls">
+        <input
+          type="date"
+          class="date-picker"
+          [ngModel]="selectedDate()"
+          (ngModelChange)="selectDate($event)"
+        />
+        <span class="badge daily-badge" [class]="'activity-level-' + selectedDayStats().level">
+          {{ selectedDayStats().percentage }}%
+        </span>
+      </div>
+    </div>
+
+    <div class="daily-progress-track">
+      <div
+        class="daily-progress-fill"
+        [class]="'activity-level-' + selectedDayStats().level"
+        [style.width.%]="selectedDayStats().percentage"
+      ></div>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    <form class="daily-task-form" (ngSubmit)="addDailyTask()">
+      <input
+        type="text"
+        [(ngModel)]="newTaskTitle"
+        name="newTaskTitle"
+        placeholder="Ajouter une tâche pour ce jour..."
+      />
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+        {{ saving() ? '...' : '+ Ajouter' }}
+      </button>
+    </form>
+
+    @if (loadingDay()) {
+      <p class="muted">Chargement des tâches du jour...</p>
+    } @else if (dayTasks().length === 0) {
+      <div class="empty-state">Aucune tâche planifiée pour ce jour.</div>
+    } @else {
+      <ul class="daily-task-list">
+        @for (item of dayTasks(); track item.id) {
+          <li [class.completed]="item.completed">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="item.completed"
+                (change)="toggleDailyTask(item)"
+              />
+              <span>{{ item.title }}</span>
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="deleteDailyTask(item)">
+              🗑
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
