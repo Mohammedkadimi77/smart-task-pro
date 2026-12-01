@@ -82,6 +82,32 @@ textarea {
   }
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cd-badge-normal {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.cd-badge-soon {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.cd-badge-urgent {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.cd-badge-past {
+  background: #e2e8f0;
+  color: var(--text-muted);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

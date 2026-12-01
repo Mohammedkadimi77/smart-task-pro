@@ -1,31 +1,40 @@
 import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Subscription, forkJoin, interval } from 'rxjs';
 import { CategoryResponse } from '../../core/models/category.model';
+import { EventResponse } from '../../core/models/event.model';
 import { TaskResponse } from '../../core/models/task.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CategoryService } from '../../core/services/category.service';
+import { EventService } from '../../core/services/event.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { TaskService } from '../../core/services/task.service';
+import { CountdownInfo, computeCountdown } from '../../core/utils/countdown.util';
+import { DailyActivityComponent } from './daily-activity.component';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, DailyActivityComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   private readonly taskService = inject(TaskService);
   private readonly categoryService = inject(CategoryService);
+  private readonly eventService = inject(EventService);
   private readonly notificationService = inject(NotificationService);
   protected readonly authService = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
+  private tickerSub?: Subscription;
+
+  protected readonly nowMs = signal(Date.now());
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly tasks = signal<TaskResponse[]>([]);
   protected readonly categories = signal<CategoryResponse[]>([]);
+  protected readonly upcomingEvents = signal<EventResponse[]>([]);
 
   protected readonly stats = computed(() => {
     const all = this.tasks();
@@ -57,14 +66,18 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
+    this.tickerSub = interval(1000).subscribe(() => this.nowMs.set(Date.now()));
+
     forkJoin({
       tasks: this.taskService.findAll(),
       categories: this.categoryService.findAll(),
+      events: this.eventService.findAll({ upcomingOnly: true }),
       unread: this.notificationService.refreshUnreadCount(),
     }).subscribe({
-      next: ({ tasks, categories }) => {
+      next: ({ tasks, categories, events }) => {
         this.tasks.set(tasks);
         this.categories.set(categories);
+        this.upcomingEvents.set(events.slice(0, 5));
         this.loading.set(false);
       },
       error: (err) => {
@@ -72,5 +85,13 @@ export class DashboardComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.tickerSub?.unsubscribe();
+  }
+
+  protected eventCountdown(eventDate: string): CountdownInfo {
+    return computeCountdown(eventDate, this.nowMs());
   }
 }
